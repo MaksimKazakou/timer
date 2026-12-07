@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Дней до встречи</title>
+<meta name="claude:search" content="Милая страница с обратным отсчётом до встречи 22 декабря. Падающие сердечки на нежно-розовом фоне и огромный таймер с днями, часами, минутами и секундами. Похожа на романтическую открытку.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;900&family=Pacifico&display=swap" rel="stylesheet">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+  --bg1:#ffe3ec; --bg2:#ffc9dc; --card:rgba(255,255,255,.65);
+  --text:#c2185b; --num:#e91e63; --label:#ad1457; --shadow:rgba(233,30,99,.25);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg1:#3a1024; --bg2:#5a1738; --card:rgba(255,255,255,.08);
+    --text:#ffb3cd; --num:#ff6b9d; --label:#ffc2d6; --shadow:rgba(255,107,157,.3);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg1:#3a1024; --bg2:#5a1738; --card:rgba(255,255,255,.08);
+  --text:#ffb3cd; --num:#ff6b9d; --label:#ffc2d6; --shadow:rgba(255,107,157,.3);
+}
+*,*::before,*::after{box-sizing:inherit}
+html,body{height:100%;margin:0}
+body{
+  background:linear-gradient(160deg,var(--bg1),var(--bg2));
+  color:var(--text);
+  font-family:"Nunito",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  overflow:hidden;
+}
+.hearts{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.heart{
+  position:absolute;top:-60px;line-height:1;user-select:none;
+  animation:fall linear forwards;
+  will-change:transform;
+}
+@keyframes fall{
+  0%{transform:translate(0,-60px) rotate(0deg);opacity:0}
+  10%{opacity:.9}
+  90%{opacity:.9}
+  100%{transform:translate(var(--sway),110vh) rotate(var(--rot));opacity:0}
+}
+main{
+  position:relative;z-index:1;height:100%;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:16px;text-align:center;gap:clamp(16px,4vh,40px);
+}
+h1{
+  margin:0;font-family:"Pacifico","Segoe Script",cursive;font-weight:400;
+  font-size:clamp(34px,8vw,84px);color:var(--text);
+  text-shadow:0 4px 18px var(--shadow);
+}
+.timer{
+  display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(10px,2vw,28px);
+  width:100%;max-width:1400px;
+}
+.box{
+  background:var(--card);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  border-radius:28px;padding:clamp(14px,2.5vw,32px) clamp(16px,3vw,40px);
+  box-shadow:0 10px 34px var(--shadow);
+  min-width:clamp(130px,21vw,300px);
+  animation:beat 2.4s ease-in-out infinite;
+}
+.box:nth-child(2){animation-delay:.15s}
+.box:nth-child(3){animation-delay:.3s}
+.box:nth-child(4){animation-delay:.45s}
+@keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+.num{
+  display:block;font-weight:900;color:var(--num);
+  font-size:clamp(56px,13vw,200px);line-height:1;
+  font-variant-numeric:tabular-nums;
+}
+.lab{
+  display:block;margin-top:6px;color:var(--label);font-weight:700;
+  font-size:clamp(14px,2.2vw,30px);
+}
+.done{font-family:"Pacifico",cursive;font-size:clamp(40px,10vw,120px);color:var(--num);display:none}
+@media (max-width:600px){
+  .box{min-width:calc(50% - 10px)}
+}
+@media (prefers-reduced-motion:reduce){
+  .box{animation:none}
+}
+</style>
+</head>
+<body>
+<div class="hearts" id="hearts" aria-hidden="true"></div>
+<main>
+  <h1>Дней до встречи</h1>
+  <div class="timer" id="timer">
+    <div class="box"><span class="num" id="d">0</span><span class="lab" id="dl">дней</span></div>
+    <div class="box"><span class="num" id="h">00</span><span class="lab" id="hl">часов</span></div>
+    <div class="box"><span class="num" id="m">00</span><span class="lab" id="ml">минут</span></div>
+    <div class="box"><span class="num" id="s">00</span><span class="lab" id="sl">секунд</span></div>
+  </div>
+  <div class="done" id="done">Ура, встреча уже сегодня! ❤</div>
+</main>
+<script>
+(function(){
+  function plural(n,a,b,c){
+    n=Math.abs(n)%100; var r=n%10;
+    if(n>10&&n<20) return c;
+    if(r>1&&r<5) return b;
+    if(r===1) return a;
+    return c;
+  }
+  function pad(n){return n<10?"0"+n:""+n}
+  function target(){
+    var now=new Date();
+    var t=new Date(now.getFullYear(),11,22,0,0,0);
+    if(now-t>24*3600*1000) t=new Date(now.getFullYear()+1,11,22,0,0,0);
+    return t;
+  }
+  var T=target();
+  var el=function(id){return document.getElementById(id)};
+  function tick(){
+    var diff=T-new Date();
+    if(diff<=0){
+      el("timer").style.display="none";
+      el("done").style.display="block";
+      return;
+    }
+    var total=Math.floor(diff/1000);
+    var d=Math.floor(total/86400);
+    var h=Math.floor(total%86400/3600);
+    var m=Math.floor(total%3600/60);
+    var s=total%60;
+    el("d").textContent=d;
+    el("h").textContent=pad(h);
+    el("m").textContent=pad(m);
+    el("s").textContent=pad(s);
+    el("dl").textContent=plural(d,"день","дня","дней");
+    el("hl").textContent=plural(h,"час","часа","часов");
+    el("ml").textContent=plural(m,"минута","минуты","минут");
+    el("sl").textContent=plural(s,"секунда","секунды","секунд");
+  }
+  tick(); setInterval(tick,250);
+
+  var box=el("hearts");
+  var emojis=["❤","💖","💗","💕","💓","🩷"];
+  var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function spawn(){
+    var h=document.createElement("span");
+    h.className="heart";
+    h.textContent=emojis[Math.floor(Math.random()*emojis.length)];
+    var size=14+Math.random()*30;
+    var dur=6+Math.random()*7;
+    h.style.left=Math.random()*100+"%";
+    h.style.fontSize=size+"px";
+    h.style.animationDuration=dur+"s";
+    h.style.setProperty("--sway",(Math.random()*120-60)+"px");
+    h.style.setProperty("--rot",(Math.random()*120-60)+"deg");
+    box.appendChild(h);
+    setTimeout(function(){h.remove()},dur*1000+200);
+  }
+  if(!reduce){
+    for(var i=0;i<18;i++) setTimeout(spawn,i*250);
+    setInterval(spawn,380);
+  }
+})();
+</script>
+</body>
+</html>
